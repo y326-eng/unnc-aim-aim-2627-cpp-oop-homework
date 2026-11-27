@@ -46,6 +46,36 @@ git rev-parse HEAD
 git show --stat HEAD -- .agent-sessions/
 ```
 
-## AI 使用与开发过程（你来写）
+## AI 使用与开发过程
 
-声明是否使用 AI；如使用，说明工具、帮助范围、哪些建议未采用、如何验证结果，并说明 `.agent-sessions/bundles/` 中的归档位置。未使用则明确声明并提供可核对的开发记录；记录不完整时如实说明原因。
+本项目使用了 AI 辅助开发，记录如下。
+
+- 工具与模型：ZCode（deepseek/deepseek-flash）。
+- 使用日期：2026-11-27。
+- 帮助范围：
+  - 分析题面与仓库现状，制定 Q1 → Q4 → Q3 → Q2 → Q5 的完成顺序；
+  - Q1 核心库实现：`Inventory`、`audit::Trace`、`priority` / `stock` 策略、`Scheduler`、输入规范化；
+  - Q4 `LegacyDispatcher::submit` 的事务一致性修复；
+  - Q3 / Q2 的结构审计、ROS 2 构建与运行验证；
+  - Q5 文档整理与命令、输出核对。
+- 未采用的建议：
+  - 不修改 `ros2_ws/`（不在允许修改路径内，且现有节点实现已完整）；
+  - 不修改 `tests/`、`tools/`、`.github/`、根 `CMakeLists.txt`、`Problem.pdf`；
+  - 不为通过演示硬编码六条输出；
+  - 不引入 C++ 标准库以外的第三方依赖。
+- 验证方式：
+  - `tools/check.sh`、`./build/public_tests`（2/2）、`./build/core_demo`、`./build/debug_task`（`S1 no 5 yes 0`）；
+  - `python3 tools/validate_structure.py`（`Structure OK`）；
+  - 额外使用 ASan/UBSan 编译的边界驱动程序检查 Q1 核心库与 Q4 调试程序；
+  - 清空 `ros2_ws/{build,install,log}` 后执行 `colcon build --symlink-install`，连续 3 次 `ros2 launch` 核对六条输出、自动退出与无残留进程；
+  - 使用完成端点发现后再发送事件的订阅器核对 `/dispatch_results` 的完整六条消息；
+  - 检查 `git status` 与受保护路径，确认改动范围符合提交要求。
+
+归档位置：AgentLedger v0.1.5 的归档位于 `.agent-sessions/bundles/`。Q1、Q4 的提交早于 AgentLedger 安装，因此这两个提交本身不含 bundle；安装后的 Q5 文档提交包含覆盖完整开发会话的归档。可用以下命令核对：
+
+```bash
+agent-session-commit status
+git show --stat HEAD -- .agent-sessions/
+```
+
+所有 AI 生成的代码与文档均已逐项复核并通过上述命令验证；提交者需能够现场解释提交内容。
